@@ -191,6 +191,7 @@ class diaryserv:
         totals = calctotals(rows)
         return sheetresp(
             id=s.id, user_id=s.user_id, sheet_date=s.sheet_date, weight=s.weight,
+            steps=int(s.steps or 0),
             total_calories=totals["total_calories"], total_fats=totals["total_fats"],
             total_proteins=totals["total_proteins"], total_carbs=totals["total_carbs"],
             total_water=totals["total_water"], entries=rows)
@@ -212,20 +213,25 @@ class diaryserv:
     def createsheet(cls, db: Session, idu: int, data: sheetcreate) -> sheetresp:
         if db.scalar(select(diarylist).where(diarylist.user_id == idu, diarylist.sheet_date == data.sheet_date)):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Лист дневника на эту дату уже существует")
-        s = diarylist(user_id=idu, **data.model_dump())
+        payload = data.model_dump()
+        if payload.get("steps") is None:
+            payload["steps"] = 0
+        s = diarylist(user_id=idu, **payload)
         db.add(s)
         db.commit()
         db.refresh(s)
         return cls.to_resp(s, [])
 
     @classmethod
-    def updatesheet(cls, db: Session, idu: int, dt: str, w: Decimal | None) -> sheetresp:
+    def updatesheet(cls, db: Session, idu: int, dt: str, w: Decimal | None = None, steps: int | None = None) -> sheetresp:
         parsed = safe_parsedate(dt)
         s = db.scalar(select(diarylist).where(diarylist.user_id == idu, diarylist.sheet_date == parsed).options(selectinload(diarylist.entries)))
         if not s:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Лист не найден")
         if w is not None:
             s.weight = w
+        if steps is not None:
+            s.steps = steps
         db.commit()
         db.refresh(s)
         return cls.to_resp(s, s.entries)
@@ -241,7 +247,7 @@ class diaryserv:
 
     @staticmethod
     def createentry(db: Session, idu: int, dt: str, data: entrycreate) -> entry:
-        parsed = safe_parsedate(dt)
+        parsed = safe_parsedate(dt, allow_future=False)
         s = db.scalar(select(diarylist).where(diarylist.user_id == idu, diarylist.sheet_date == parsed))
         if not s:
             s = diarylist(user_id=idu, sheet_date=parsed)
@@ -391,7 +397,8 @@ class diaryserv:
             carbs += totals["total_carbs"]
             water += totals["total_water"]
             days.append(daydyn(
-                sheet_date=s.sheet_date, weight=s.weight, total_calories=totals["total_calories"],
+                sheet_date=s.sheet_date, weight=s.weight, steps=int(s.steps or 0),
+                total_calories=totals["total_calories"],
                 total_proteins=totals["total_proteins"], total_fats=totals["total_fats"],
                 total_carbs=totals["total_carbs"], total_water=totals["total_water"],
                 entries_count=len(s.entries)))
@@ -447,10 +454,13 @@ class diaryserv:
                 parsed_dt = s.sheet_date
                 sheet = db.scalar(select(diarylist).where(diarylist.user_id == idu, diarylist.sheet_date == parsed_dt))
                 if not sheet:
-                    sheet = diarylist(user_id=idu, sheet_date=parsed_dt, weight=s.weight)
+                    sheet = diarylist(user_id=idu, sheet_date=parsed_dt, weight=s.weight, steps=s.steps or 0)
                     db.add(sheet)
-                elif s.weight is not None:
-                    sheet.weight = s.weight
+                else:
+                    if s.weight is not None:
+                        sheet.weight = s.weight
+                    if s.steps is not None and s.steps > int(sheet.steps or 0):
+                        sheet.steps = s.steps
             db.commit()
 
         if data.entries:
@@ -516,6 +526,7 @@ class diaryserv:
                     carbs=carbs,
                     water=water,
                     weight=w,
+                    steps=int(s.steps or 0) if s else 0,
                     entries_count=cnt,
                     water_goal_met=water_met,
                     calorie_goal_met=cal_met,

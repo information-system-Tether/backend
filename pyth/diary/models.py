@@ -11,6 +11,7 @@ class diarylist(Base):
     user_id: Mapped[int] = mapped_column(Integer, index=True)
     sheet_date: Mapped[date] = mapped_column("date", Date, index=True)
     weight: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    steps: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     entries: Mapped[list["entry"]] = relationship("entry", back_populates="sheet", cascade="all, delete-orphan", order_by="entry.id")
     __table_args__ = (UniqueConstraint("user_id", "date", name="uix_user_date"),)

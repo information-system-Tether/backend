@@ -47,7 +47,7 @@
 | `POST` | `/auth/register` | Регистрация нового пользователя | JSON: `login` (3-64 симв.), `email`, `password` (6-128 симв.) | Rate Limiter |
 | `POST` | `/auth/login` | Вход и получение токена | JSON: `login`, `password` | Rate Limiter |
 | `GET` | `/auth/me` | Получение профиля текущего пользователя | Возвращает: `id`, `login`, `email`, `created_at` | Bearer JWT |
-| `POST` | `/auth/logout` | Выход из системы с отзывом токена | Добавляет `jti` токена в черный список | Bearer JWT |
+| `POST` | `/auth/logout` | Выход из системы с отзывом токена | Добавляет `jti` токена в черный список | Bearer JWT + Rate Limiter |
 | `GET` | `/health` | Проверка доступности сервиса | Возвращает: `{"status": "ok", "service": "auth"}` | Открытый |
 | `GET` | `/` | Редирект на Swagger | Перенаправляет на `/docs` (HTTP 307) | Открытый |
 
@@ -59,7 +59,7 @@
 Точка входа приложения FastAPI:
 - Функция `longlive(_: FastAPI)`: асинхронный lifespan-контекст, выполняющий создание таблиц в базе данных (`Base.metadata.create_all(bind=engine)`) перед приемом сетевых запросов.
 - Инициализация `app = FastAPI(...)` с русскоязычным описанием метаданных и OpenAPI-спецификации.
-- Подключение `CORSMiddleware`: настроены заголовки `allow_origin_regex=r".*"`, `allow_credentials=True`, `allow_methods=["*"]`, `allow_headers=["*"]`.
+- Подключение `CORSMiddleware`: разрешены только явные адреса из `cfg.cors_origins` (по умолчанию локальный фронтенд `localhost`/`127.0.0.1` на портах `5173`, `4173` и эмулятор `10.0.2.2`), `allow_credentials=True`, `allow_methods=["*"]`, `allow_headers=["*"]`.
 - `validation_exception_handler(request, exc)`: перехватывает исключения `RequestValidationError` и переводит типовые ошибки валидации Pydantic (неверный формат email, превышение длины строки, обязательность поля) в понятные русскоязычные сообщения.
 - Подключение роутов через `app.include_router(router)`.
 
@@ -116,13 +116,13 @@ ORM-модели базы данных на SQLAlchemy 2.0 с типизиров
 ### `lim.py`
 Ограничитель частоты запросов (In-memory Rate Limiter):
 - Класс `limiter` (также доступен как `RateLimiter`):
-  - Хранит историю вызовов по IP-адресам: `history: dict[str, list[float]]`.
-  - Метод `__call__(req: Request)`: определяет IP клиента (`req.client.host`), очищает устаревшие временные метки за пределами скользящего окна (`window`), проверяет текущее число запросов.
+  - Хранит историю вызовов по IP-адресам в скользящем окне (`window`) с автоматической очисткой устаревших бакетов при росте числа клиентов.
+  - Метод `__call__(req: Request)`: определяет IP клиента (`req.client.host`), очищает устаревшие временные метки за пределами окна (`window`), проверяет текущее число запросов.
   - При превышении лимита рассчитывает секунды до разблокировки (`retry`) и генерирует исключение `HTTPException(status_code=429)` с заголовком `Retry-After`.
 
 ### `config.py`
 Конфигурация сервиса на базе `pydantic-settings`:
-- Класс `Config(BaseSettings)`: считывает переменные окружения `DATABASE_URL`, `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`.
+- Класс `Config(BaseSettings)`: считывает переменные окружения `DATABASE_URL`, `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`, `CORS_ORIGINS`.
 - Функция `getcfg()`: возвращает синглтон-экземпляр настроек с кешированием `@lru_cache`.
 
 ### `database.py`

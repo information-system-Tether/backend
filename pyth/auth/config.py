@@ -6,6 +6,14 @@ class Config(BaseSettings):
     jwt_secret_key: str = "whoarewewhoarewe?moscowpolykek"
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+        "http://localhost",
+        "http://10.0.2.2",
+    ]
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 @lru_cache

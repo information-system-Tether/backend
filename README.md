@@ -2,7 +2,7 @@
 
 Микросервисный бэкенд для мобильного приложения учета питания, контроля суточного баланса калорий и макронутриентов (КБЖУ), расчета антропометрических норм здоровья и персональной базы знаний.
 
-Вся сопутствующая информация, структура проекта, схемы взаимодействия и детальное описание каждого сервиса и исходного файла находятся в папке [**`/docs`**](file:///D:/Tether/docs) и файле [**`docs/tree.md`**](file:///D:/Tether/docs/tree.md).
+Вся сопутствующая информация, структура проекта, схемы взаимодействия и детальное описание каждого сервиса и исходного файла находятся в папке [**`docs/`**](docs) и файле [**`docs/tree.md`**](docs/tree.md).
 
 Данный README.md создан в ознакомительных целях. Более подробная информация находится в .md файлах в директории /docs.
 
@@ -47,16 +47,16 @@
 
 ## Навигация по документации
 
-Вся подробная проектная документация размещена в каталоге [**`docs/`**](file:///D:/Tether/docs):
+Вся подробная проектная документация размещена в каталоге [**`docs/`**](docs):
 
-- [**Руководство по запуску (docs/README.md)**](file:///D:/Tether/docs/README.md) — подробные инструкции по запуску через Docker Compose и через скрипт `run_backend.py`, переменные окружения, решение типовых проблем.
-- [**Дерево файлов и структура проекта (docs/tree.md)**](file:///D:/Tether/docs/tree.md) — общее дерево файлов репозитория, дерево `.md` документов, назначение всех папок и файлов.
-- [**Реестр вопросов базы знаний (docs/rosterofquestions.md)**](file:///D:/Tether/docs/rosterofquestions.md) — полный список 113 вопросов базы знаний, загружаемых по умолчанию.
-- [**Микросервис Auth (docs/service/auth.md)**](file:///D:/Tether/docs/service/auth.md) — регистрация, авторизация, JWT, черный список токенов, эндпоинты и разбор файлов `.py`.
-- [**Микросервис Diary (docs/service/diary.md)**](file:///D:/Tether/docs/service/diary.md) — дневник, формулы BMR/TDEE, расчет норм КБЖУ, продукты, избранное, статистика и разбор файлов `.py`.
-- [**Микросервис KB (docs/service/kb.md)**](file:///D:/Tether/docs/service/kb.md) — база знаний, полнотекстовый поиск, категоризация, пагинация и разбор файлов `.py`.
-- [**База данных PostgreSQL (docs/service/db.md)**](file:///D:/Tether/docs/service/db.md) — описание СУБД, параметры подключения, healthcheck и volume `pgdata`.
-- [**Панель pgAdmin 4 (docs/service/pg.md)**](file:///D:/Tether/docs/service/pg.md) — доступ к веб-панели управления базой данных на порту 8080.
+- [**Руководство по запуску (docs/README.md)**](docs/README.md) — подробные инструкции по запуску через Docker Compose и через скрипт `run_backend.py`, переменные окружения (`CORS_ORIGINS`, `DATABASE_URL` и др.), тестирование (`pytest`), решение типовых проблем.
+- [**Дерево файлов и структура проекта (docs/tree.md)**](docs/tree.md) — общее дерево файлов репозитория, дерево `.md` документов, назначение всех папок и файлов.
+- [**Реестр вопросов базы знаний (docs/rosterofquestions.md)**](docs/rosterofquestions.md) — полный список 113 вопросов базы знаний, загружаемых по умолчанию.
+- [**Микросервис Auth (docs/service/auth.md)**](docs/service/auth.md) — регистрация, авторизация, JWT, черный список токенов, Rate Limiter и разбор файлов `.py`.
+- [**Микросервис Diary (docs/service/diary.md)**](docs/service/diary.md) — дневник, шаги (`steps`), формулы BMR/TDEE, расчет норм КБЖУ, продукты, избранное, статистика и разбор файлов `.py`.
+- [**Микросервис KB (docs/service/kb.md)**](docs/service/kb.md) — база знаний, полнотекстовый поиск с экранированием `LIKE`/`ILIKE`, категоризация, пагинация и разбор файлов `.py`.
+- [**База данных PostgreSQL (docs/service/db.md)**](docs/service/db.md) — описание СУБД, параметры подключения, healthcheck и volume `pgdata`.
+- [**Панель pgAdmin 4 (docs/service/pg.md)**](docs/service/pg.md) — доступ к веб-панели управления базой данных на порту 8080.
 
 ---
 
@@ -99,8 +99,21 @@ python run_backend.py
 
 | Сервис | Порт | Базовый URL | Swagger UI (Интерактивная документация) | Документация сервиса |
 | :--- | :---: | :--- | :--- | :--- |
-| **Auth Service** | `8001` | `http://localhost:8001` | [http://localhost:8001/docs](http://localhost:8001/docs) | [docs/service/auth.md](file:///D:/Tether/docs/service/auth.md) |
-| **Diary Service** | `8002` | `http://localhost:8002` | [http://localhost:8002/docs](http://localhost:8002/docs) | [docs/service/diary.md](file:///D:/Tether/docs/service/diary.md) |
-| **KB Service** | `8003` | `http://localhost:8003` | [http://localhost:8003/docs](http://localhost:8003/docs) | [docs/service/kb.md](file:///D:/Tether/docs/service/kb.md) |
-| **PostgreSQL** | `5432` | `localhost:5432` | — *(сервер базы данных)* | [docs/service/db.md](file:///D:/Tether/docs/service/db.md) |
-| **pgAdmin 4** | `8080` | `http://localhost:8080` | [http://localhost:8080](http://localhost:8080) (логин: `adm@mail.ru`, пароль: `P@ssw0rd`) | [docs/service/pg.md](file:///D:/Tether/docs/service/pg.md) |
+| **Auth Service** | `8001` | `http://localhost:8001` | [http://localhost:8001/docs](http://localhost:8001/docs) | [docs/service/auth.md](docs/service/auth.md) |
+| **Diary Service** | `8002` | `http://localhost:8002` | [http://localhost:8002/docs](http://localhost:8002/docs) | [docs/service/diary.md](docs/service/diary.md) |
+| **KB Service** | `8003` | `http://localhost:8003` | [http://localhost:8003/docs](http://localhost:8003/docs) | [docs/service/kb.md](docs/service/kb.md) |
+| **PostgreSQL** | `5432` | `localhost:5432` | — *(сервер базы данных)* | [docs/service/db.md](docs/service/db.md) |
+| **pgAdmin 4** | `8080` | `http://localhost:8080` | [http://localhost:8080](http://localhost:8080) (логин: `adm@mail.ru`, пароль: `P@ssw0rd`) | [docs/service/pg.md](docs/service/pg.md) |
+
+---
+
+## Безопасность и тестирование
+
+- **Межсервисная авторизация и отзыв токенов:** Diary Service проверяет не только подпись/срок жизни JWT, но и наличие `jti` токена в таблице `revoked_tokens`.
+- **CORS:** Вместо wildcard-разрешений используется явный список `CORS_ORIGINS` (локальные порты Vite `5173`/`4173`, `localhost`, `10.0.2.2`).
+- **Защита от злоупотреблений:** Ограничение частоты запросов (Rate Limiter) действует на `/auth/register`, `/auth/login`, `/auth/logout`, `/sync/me` и административных операциях с `X-Admin-Key`; проверка ключа администратора выполняется через `hmac.compare_digest`.
+- **Автотесты (`tests/`):** Для запуска `pytest`:
+  ```bash
+  pip install -r requirements-dev.txt
+  python -m pytest tests/ -v
+  ```
