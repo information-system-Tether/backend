@@ -11,7 +11,7 @@ if hasattr(sys.stderr, "reconfigure"):
 backend_dir = os.path.dirname(os.path.abspath(__file__))
 pyth_dir = os.path.join(backend_dir, "pyth")
 db_path = os.path.join(backend_dir, "tether.db").replace("\\", "/")
-database_url = f"sqlite:///{db_path}"
+database_url = os.environ.get("DATABASE_URL") or f"sqlite:///{db_path}"
 
 env = os.environ.copy()
 env["PYTHONIOENCODING"] = "utf-8"
@@ -21,26 +21,23 @@ env["PYTHONPATH"] = pyth_dir
 print("Бэкенд-сервер включается...")
 print("БД (SQLite):", database_url)
 
-# 1. Создаем тестового пользователя и базовые таблицы авторизации
-try:
-    init_auth = [sys.executable, os.path.join(pyth_dir, "auth", "testuser.py")]
-    subprocess.run(init_auth, env=env, check=True)
-except Exception as e:
-    print("Auth init warning:", e)
+init_steps = [
+    ("auth", [sys.executable, os.path.join(pyth_dir, "auth", "testuser.py")]),
+    ("diary", [sys.executable, os.path.join(pyth_dir, "diary", "init_db.py")]),
+    ("kb", [sys.executable, os.path.join(pyth_dir, "kb", "init_db.py")]),
+]
 
-# 2. Инициализируем таблицы дневника и базовый справочник продуктов
-try:
-    init_diary = [sys.executable, os.path.join(pyth_dir, "diary", "init_db.py")]
-    subprocess.run(init_diary, env=env, check=True)
-except Exception as e:
-    print("Diary init warning:", e)
+failed_steps = []
+for name, cmd in init_steps:
+    try:
+        subprocess.run(cmd, env=env, check=True)
+    except Exception as e:
+        print(f"{name} init failed: {e}", file=sys.stderr)
+        failed_steps.append(name)
 
-# 3. Инициализируем базу знаний и готовый пул вопросов
-try:
-    init_kb = [sys.executable, os.path.join(pyth_dir, "kb", "init_db.py")]
-    subprocess.run(init_kb, env=env, check=True)
-except Exception as e:
-    print("KB init warning:", e)
+if failed_steps:
+    print(f"\nBackend initialization failed: {', '.join(failed_steps)}", file=sys.stderr)
+    sys.exit(1)
 
 if "--init-only" in sys.argv or "--check" in sys.argv:
     print("\nBackend initialization verified successfully.")

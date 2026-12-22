@@ -1,9 +1,10 @@
+from typing import Optional
 import time
 from collections import defaultdict
 from fastapi import HTTPException, Request, status
 
 class limiter:
-    def __init__(self, limit: int = 5, window: int = 60, requests_limit: int | None = None, time_window_seconds: int | None = None, max_ips: int = 10000):
+    def __init__(self, limit: int = 5, window: int = 60, requests_limit: Optional[int] = None, time_window_seconds: Optional[int] = None, max_ips: int = 10000):
         self.limit = requests_limit if requests_limit is not None else limit
         self.window = time_window_seconds if time_window_seconds is not None else window
         self.max_ips = max_ips

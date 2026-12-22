@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Optional, Union
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -14,7 +14,7 @@ from diary.schemas import (
     healresp, healupd, prodcreate, produpd, sheetcreate, sheetresp,
     syncdata, syncresp, parsedate)
 
-def safe_parsedate(dt: str | date, allow_future: bool = True) -> date:
+def safe_parsedate(dt: Union[str, date], allow_future: bool = True) -> date:
     try:
         return parsedate(dt, allow_future=allow_future)
     except ValueError as e:
@@ -98,7 +98,7 @@ class prodserv:
         return cnt
 
     @staticmethod
-    def getprod(db: Session, idu: int, base_product_id: int | None = None, user_product_id: int | None = None, idbase: int | None = None, iduser: int | None = None) -> baseprod | userprod:
+    def getprod(db: Session, idu: int, base_product_id: Optional[int] = None, user_product_id: Optional[int] = None, idbase: Optional[int] = None, iduser: Optional[int] = None) -> Union[baseprod, userprod]:
         bid = base_product_id if base_product_id is not None else idbase
         uid = user_product_id if user_product_id is not None else iduser
         if (bid is None) == (uid is None):
@@ -112,7 +112,7 @@ class prodserv:
         return p
 
     @staticmethod
-    def createpr(db: Session, idu: int, data: prodcreate, idemp: str | None = None, idempotency_key: str | None = None) -> userprod:
+    def createpr(db: Session, idu: int, data: prodcreate, idemp: Optional[str] = None, idempotency_key: Optional[str] = None) -> userprod:
         k = idemp if idemp is not None else idempotency_key
         if k:
             old = db.scalar(select(userprod).where(userprod.user_id == idu, userprod.idempotency_key == k))
@@ -223,7 +223,7 @@ class diaryserv:
         return cls.to_resp(s, [])
 
     @classmethod
-    def updatesheet(cls, db: Session, idu: int, dt: str, w: Decimal | None = None, steps: int | None = None) -> sheetresp:
+    def updatesheet(cls, db: Session, idu: int, dt: str, w: Optional[Decimal] = None, steps: Optional[int] = None) -> sheetresp:
         parsed = safe_parsedate(dt)
         s = db.scalar(select(diarylist).where(diarylist.user_id == idu, diarylist.sheet_date == parsed).options(selectinload(diarylist.entries)))
         if not s:
@@ -248,6 +248,10 @@ class diaryserv:
     @staticmethod
     def createentry(db: Session, idu: int, dt: str, data: entrycreate) -> entry:
         parsed = safe_parsedate(dt, allow_future=False)
+        prod = None
+        if data.base_product_id is not None or data.user_product_id is not None:
+            prod = prodserv.getprod(db, idu, data.base_product_id, data.user_product_id)
+
         s = db.scalar(select(diarylist).where(diarylist.user_id == idu, diarylist.sheet_date == parsed))
         if not s:
             s = diarylist(user_id=idu, sheet_date=parsed)
@@ -255,8 +259,8 @@ class diaryserv:
             db.commit()
             db.refresh(s)
 
-        if data.base_product_id is not None or data.user_product_id is not None:
-            p = prodserv.getprod(db, idu, data.base_product_id, data.user_product_id)
+        if prod is not None:
+            p = prod
             grams = data.quantity_grams or Decimal("100")
             nutr = calcportion(
                 grams=grams,
@@ -373,12 +377,12 @@ class diaryserv:
         db.commit()
 
     @staticmethod
-    def getdyn(db: Session, idu: int, start_date_str: str | None = None, end_date_str: str | None = None, d1: str | None = None, d2: str | None = None) -> dynresp:
+    def getdyn(db: Session, idu: int, start_date_str: Optional[str] = None, end_date_str: Optional[str] = None, d1: Optional[str] = None, d2: Optional[str] = None) -> dynresp:
         start_val = d1 or start_date_str
         end_val = d2 or end_date_str
         today = date.today()
-        end_dt = parsedate(end_val) if end_val else today
-        start_dt = parsedate(start_val) if start_val else (end_dt - timedelta(days=30))
+        end_dt = safe_parsedate(end_val) if end_val else today
+        start_dt = safe_parsedate(start_val) if start_val else (end_dt - timedelta(days=30))
         if start_dt > end_dt:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Начальная дата (start_date) не может быть позже конечной (end_date)")
 
@@ -410,7 +414,7 @@ class diaryserv:
         return dynresp(
             start_date=start_dt, end_date=end_dt, days_count=cnt,
             average_calories=rounddec(cals / div),
-            average_proteins=rounddec(prot_sum := prots / div),
+            average_proteins=rounddec(prots / div),
             average_fats=rounddec(fats / div),
             average_carbs=rounddec(carbs / div),
             average_water=rounddec(water / div),
@@ -432,6 +436,13 @@ class diaryserv:
             b = db.scalar(select(bio).where(bio.user_id == idu))
             hd = data.health.model_dump(exclude_unset=True)
             if b is None:
+                required = ("gender", "age", "weight", "height", "activity_level", "target_goal")
+                missing = [k for k in required if hd.get(k) is None]
+                if missing:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Для создания профиля здоровья не хватает полей: {', '.join(missing)}",
+                    )
                 b = bio(user_id=idu, **hd)
                 healserv.applytargets(b, custom_steps=("target_steps" in hd))
                 db.add(b)
@@ -439,6 +450,7 @@ class diaryserv:
                 for k, v in hd.items():
                     setattr(b, k, v)
                 healserv.applytargets(b, custom_steps=("target_steps" in hd))
+            db.commit()
 
         if data.products:
             for p in data.products:
@@ -447,7 +459,14 @@ class diaryserv:
                     try:
                         prodserv.createpr(db, idu, p)
                     except Exception:
-                        pass
+                        db.rollback()
+
+        if data.favorites:
+            for fav_item in data.favorites:
+                try:
+                    prodserv.addfav(db, idu, fav_item)
+                except HTTPException:
+                    pass
 
         if data.sheets:
             for s in data.sheets:
@@ -472,7 +491,7 @@ class diaryserv:
                 try:
                     cls.createentry(db, idu, entry_dt_str, e)
                 except Exception:
-                    pass
+                    db.rollback()
 
         db.commit()
 
@@ -637,7 +656,7 @@ class diaryserv:
         )
 
     @classmethod
-    def get_recommendations(cls, db: Session, idu: int, dt: date | None = None) -> RecommendationsResponse:
+    def get_recommendations(cls, db: Session, idu: int, dt: Optional[date] = None) -> RecommendationsResponse:
         target_date = dt or date.today()
         b = db.scalar(select(bio).where(bio.user_id == idu))
         sheet = db.scalar(

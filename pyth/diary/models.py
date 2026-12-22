@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional
 from datetime import date, datetime
 from decimal import Decimal
 from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func
@@ -10,7 +11,7 @@ class diarylist(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, index=True)
     sheet_date: Mapped[date] = mapped_column("date", Date, index=True)
-    weight: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    weight: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2), nullable=True)
     steps: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     entries: Mapped[list["entry"]] = relationship("entry", back_populates="sheet", cascade="all, delete-orphan", order_by="entry.id")
@@ -21,16 +22,16 @@ class entry(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     sheet_id: Mapped[int] = mapped_column(ForeignKey("diary_sheets.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(255))
-    description: Mapped[str | None] = mapped_column("desc", Text, nullable=True)
-    calories: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
-    fats: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
-    proteins: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
-    carbs: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
-    water: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True, default=Decimal("0"))
-    product_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    base_product_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    user_product_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    quantity_grams: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
+    description: Mapped[Optional[str]] = mapped_column("desc", Text, nullable=True)
+    calories: Mapped[Optional[Decimal]] = mapped_column(Numeric(8, 2), nullable=True)
+    fats: Mapped[Optional[Decimal]] = mapped_column(Numeric(8, 2), nullable=True)
+    proteins: Mapped[Optional[Decimal]] = mapped_column(Numeric(8, 2), nullable=True)
+    carbs: Mapped[Optional[Decimal]] = mapped_column(Numeric(8, 2), nullable=True)
+    water: Mapped[Optional[Decimal]] = mapped_column(Numeric(8, 2), nullable=True, default=Decimal("0"))
+    product_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    base_product_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    user_product_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    quantity_grams: Mapped[Optional[Decimal]] = mapped_column(Numeric(8, 2), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     sheet: Mapped["diarylist"] = relationship("diarylist", back_populates="entries")
 
@@ -56,8 +57,8 @@ class baseprod(Base):
     __tablename__ = "base_products"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), unique=True)
-    description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    idempotency_key: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, index=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, unique=True, index=True)
     product_type: Mapped[str] = mapped_column(String(32))
     calories: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     fats: Mapped[Decimal] = mapped_column(Numeric(8, 2))
@@ -69,8 +70,8 @@ class userprod(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, index=True)
     name: Mapped[str] = mapped_column(String(255))
-    description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    idempotency_key: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
     product_type: Mapped[str] = mapped_column(String(32))
     calories: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     fats: Mapped[Decimal] = mapped_column(Numeric(8, 2))
@@ -83,6 +84,6 @@ class fav(Base):
     __table_args__ = (UniqueConstraint("user_id", "base_product_id", "user_product_id"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, index=True)
-    base_product_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    user_product_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    base_product_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    user_product_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 

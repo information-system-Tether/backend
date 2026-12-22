@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Annotated
+from typing import Annotated, Optional
 from fastapi import APIRouter, Body, Depends, Path, Query, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -11,11 +11,11 @@ from kb.services import kbserv
 router = APIRouter()
 
 def _resolve_pagination(
-    page: int | None,
-    page_size: int | None,
-    limit: int | None,
+    page: Optional[int],
+    page_size: Optional[int],
+    limit: Optional[int],
     offset: int,
-) -> tuple[int, int | None, int]:
+) -> tuple[int, Optional[int], int]:
     if page is not None:
         eff_size = page_size if page_size is not None else 20
         calc_offset = (page - 1) * eff_size
@@ -38,7 +38,7 @@ def _set_pagination_headers(
     response: Response,
     total: int,
     calc_offset: int,
-    calc_limit: int | None,
+    calc_limit: Optional[int],
     eff_size: int,
     items_count: int,
 ) -> None:
@@ -58,6 +58,7 @@ def _set_pagination_headers(
 def to_docs() -> RedirectResponse:
     return RedirectResponse(url="/docs")
 
+@router.get("/health", tags=["Система"], summary="Статус сервиса")
 @router.get("/health/status", tags=["Система"], summary="Статус сервиса")
 def stat() -> dict[str, str]:
     return {"status": "ok", "service": "kb"}
@@ -76,12 +77,12 @@ def stat() -> dict[str, str]:
 )
 def listarticles(
     response: Response,
-    category: Annotated[str | None, Query(description="Фильтр по категории (general, calories, nutrients, methods, standards, hydration)")] = None,
-    block: Annotated[str | None, Query(description="Фильтр по тематическому блоку")] = None,
-    q: Annotated[str | None, Query(description="Поиск по ключевым словам (внутри блока/категории или по всей базе)")] = None,
-    page: Annotated[int | None, Query(description="Номер страницы (начиная с 1)", ge=1)] = None,
-    page_size: Annotated[int | None, Query(description="Количество записей на страницу (по умолчанию 20)", ge=1, le=100)] = None,
-    limit: Annotated[int | None, Query(description="Лимит записей (альтернатива page_size)", ge=1, le=1000)] = None,
+    category: Annotated[Optional[str], Query(description="Фильтр по категории (general, calories, nutrients, methods, standards, hydration)")] = None,
+    block: Annotated[Optional[str], Query(description="Фильтр по тематическому блоку")] = None,
+    q: Annotated[Optional[str], Query(description="Поиск по ключевым словам (внутри блока/категории или по всей базе)")] = None,
+    page: Annotated[Optional[int], Query(description="Номер страницы (начиная с 1)", ge=1)] = None,
+    page_size: Annotated[Optional[int], Query(description="Количество записей на страницу (по умолчанию 20)", ge=1, le=100)] = None,
+    limit: Annotated[Optional[int], Query(description="Лимит записей (альтернатива page_size)", ge=1, le=1000)] = None,
     offset: Annotated[int, Query(description="Смещение записей (альтернатива page)", ge=0)] = 0,
     db: Session = Depends(getdb),
 ) -> list[kbresp]:
@@ -101,9 +102,9 @@ def listarticles(
     ),
 )
 def listarticles_paginated(
-    category: Annotated[str | None, Query(description="Фильтр по категории")] = None,
-    block: Annotated[str | None, Query(description="Фильтр по тематическому блоку")] = None,
-    q: Annotated[str | None, Query(description="Поиск по ключевым словам")] = None,
+    category: Annotated[Optional[str], Query(description="Фильтр по категории")] = None,
+    block: Annotated[Optional[str], Query(description="Фильтр по тематическому блоку")] = None,
+    q: Annotated[Optional[str], Query(description="Поиск по ключевым словам")] = None,
     page: Annotated[int, Query(description="Номер страницы (начиная с 1)", ge=1)] = 1,
     page_size: Annotated[int, Query(description="Количество записей на страницу", ge=1, le=100)] = 20,
     db: Session = Depends(getdb),
@@ -148,11 +149,11 @@ def listblocks(
 def search(
     response: Response,
     q: Annotated[str, Query(description="Поисковый запрос (ключевые слова через пробел)", min_length=1)],
-    category: Annotated[str | None, Query(description="Фильтр по категории")] = None,
-    block: Annotated[str | None, Query(description="Фильтр по тематическому блоку")] = None,
-    page: Annotated[int | None, Query(description="Номер страницы (начиная с 1)", ge=1)] = None,
-    page_size: Annotated[int | None, Query(description="Количество записей на страницу", ge=1, le=100)] = None,
-    limit: Annotated[int | None, Query(description="Лимит записей (альтернатива page_size)", ge=1, le=1000)] = None,
+    category: Annotated[Optional[str], Query(description="Фильтр по категории")] = None,
+    block: Annotated[Optional[str], Query(description="Фильтр по тематическому блоку")] = None,
+    page: Annotated[Optional[int], Query(description="Номер страницы (начиная с 1)", ge=1)] = None,
+    page_size: Annotated[Optional[int], Query(description="Количество записей на страницу", ge=1, le=100)] = None,
+    limit: Annotated[Optional[int], Query(description="Лимит записей (альтернатива page_size)", ge=1, le=1000)] = None,
     offset: Annotated[int, Query(description="Смещение записей", ge=0)] = 0,
     db: Session = Depends(getdb),
 ) -> list[kbresp]:

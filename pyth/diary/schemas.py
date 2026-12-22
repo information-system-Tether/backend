@@ -1,10 +1,10 @@
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum, IntEnum
-from typing import Any
+from typing import Any, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-def parsedate(val: date | str, allow_future: bool = True) -> date:
+def parsedate(val: Union[date, str], allow_future: bool = True) -> date:
     if isinstance(val, date):
         d = val
     elif isinstance(val, str) and val.strip().lower() in ("today", "сегодня"):
@@ -91,28 +91,29 @@ class healresp(healcreate):
     model_config = ConfigDict(from_attributes=True, json_encoders={Decimal: float})
 
 class healupd(BaseModel):
-    gender: Gend | None = Field(default=None, description="Пол: m (мужской) или f (женский)")
-    age: int | None = Field(default=None, ge=12, le=125, description="Возраст, полных лет")
-    weight: Decimal | None = Field(default=None, gt=0, le=400, description="Текущий вес, кг")
-    height: Decimal | None = Field(default=None, gt=0, le=2.5, description="Рост, метры (например 1.80)")
-    activity_level: ActLvl | None = Field(default=None, description="Уровень активности: 1 - сидячий, 2 - лёгкая, 3 - умеренная, 4 - высокая, 5 - экстремальная")
-    target_goal: Goal | None = Field(default=None, description="Цель: 1 - похудение, 2 - набор массы, 3 - рекомпозиция, 4 - удержание веса")
-    target_steps: int | None = Field(default=None, ge=0, description="Цель шагов в день (0 - рассчитать автоматически математическим модулем)")
+    gender: Optional[Gend] = Field(default=None, description="Пол: m (мужской) или f (женский)")
+    age: Optional[int] = Field(default=None, ge=12, le=125, description="Возраст, полных лет")
+    weight: Optional[Decimal] = Field(default=None, gt=0, le=400, description="Текущий вес, кг")
+    height: Optional[Decimal] = Field(default=None, gt=0, le=2.5, description="Рост, метры (например 1.80)")
+    activity_level: Optional[ActLvl] = Field(default=None, description="Уровень активности: 1 - сидячий, 2 - лёгкая, 3 - умеренная, 4 - высокая, 5 - экстремальная")
+    target_goal: Optional[Goal] = Field(default=None, description="Цель: 1 - похудение, 2 - набор массы, 3 - рекомпозиция, 4 - удержание веса")
+    target_steps: Optional[int] = Field(default=None, ge=0, description="Цель шагов в день (0 - рассчитать автоматически математическим модулем)")
     model_config = ConfigDict(use_enum_values=True)
 
 class entrycreate(BaseModel):
-    base_product_id: int | None = Field(default=None, gt=0, description="ID базового продукта (если из каталога)")
-    user_product_id: int | None = Field(default=None, gt=0, description="ID пользовательского продукта (если из своих)")
-    name: str | None = Field(default=None, min_length=1, max_length=100, description="Название (для разовой записи без ID продукта, до 100 символов)")
-    title: str | None = Field(default=None, min_length=1, max_length=100, description="Название (альтернативное поле, до 100 символов)")
-    description: str | None = Field(default=None, max_length=200, description="Описание или заметка к записи (до 200 символов)")
-    quantity_grams: Decimal | None = Field(default=None, gt=0, le=50000, description="Количество продукта, граммы (строго больше 0, до 50000)")
-    calories: Decimal | None = Field(default=None, ge=0, le=100000, description="Калории (для разовой записи без ID, не менее 0)")
-    fats: Decimal | None = Field(default=None, ge=0, le=10000, description="Жиры, г (для разовой записи без ID, не менее 0)")
-    proteins: Decimal | None = Field(default=None, ge=0, le=10000, description="Белки, г (для разовой записи без ID, не менее 0)")
-    carbs: Decimal | None = Field(default=None, ge=0, le=10000, description="Углеводы, г (для разовой записи без ID, не менее 0)")
-    product_type: ProdType | None = Field(default=None, description="Категория продукта")
-    entry_date: date | None = Field(default=None, description="Дата листа дневника (YYYY-MM-DD)")
+    base_product_id: Optional[int] = Field(default=None, gt=0, description="ID базового продукта (если из каталога)")
+    user_product_id: Optional[int] = Field(default=None, gt=0, description="ID пользовательского продукта (если из своих)")
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100, description="Название (для разовой записи без ID продукта, до 100 символов)")
+    title: Optional[str] = Field(default=None, min_length=1, max_length=100, description="Название (альтернативное поле, до 100 символов)")
+    description: Optional[str] = Field(default=None, max_length=200, description="Описание или заметка к записи (до 200 символов)")
+    quantity_grams: Optional[Decimal] = Field(default=None, gt=0, le=50000, description="Количество продукта, граммы (строго больше 0, до 50000)")
+    calories: Optional[Decimal] = Field(default=None, ge=0, le=100000, description="Калории (для разовой записи без ID, не менее 0)")
+    fats: Optional[Decimal] = Field(default=None, ge=0, le=10000, description="Жиры, г (для разовой записи без ID, не менее 0)")
+    proteins: Optional[Decimal] = Field(default=None, ge=0, le=10000, description="Белки, г (для разовой записи без ID, не менее 0)")
+    carbs: Optional[Decimal] = Field(default=None, ge=0, le=10000, description="Углеводы, г (для разовой записи без ID, не менее 0)")
+    water: Optional[Decimal] = Field(default=None, ge=0, le=100, description="Вода, л (не менее 0)")
+    product_type: Optional[ProdType] = Field(default=None, description="Категория продукта")
+    entry_date: Optional[date] = Field(default=None, description="Дата листа дневника (YYYY-MM-DD)")
 
     @model_validator(mode="before")
     @classmethod
@@ -184,53 +185,53 @@ class entrycreate(BaseModel):
     )
 
 class entryupd(BaseModel):
-    title: str | None = Field(default=None, min_length=1, max_length=100, description="Название (до 100 символов)")
-    description: str | None = Field(default=None, max_length=200, description="Описание (до 200 символов)")
-    quantity_grams: Decimal | None = Field(default=None, gt=0, le=50000, description="Количество продукта, граммы (строго больше 0, до 50000)")
-    calories: Decimal | None = Field(default=None, ge=0, le=100000, description="Калории (не менее 0)")
-    proteins: Decimal | None = Field(default=None, ge=0, le=10000, description="Белки, г (не менее 0)")
-    fats: Decimal | None = Field(default=None, ge=0, le=10000, description="Жиры, г (не менее 0)")
-    carbs: Decimal | None = Field(default=None, ge=0, le=10000, description="Углеводы, г (не менее 0)")
-    water: Decimal | None = Field(default=None, ge=0, le=100, description="Вода, л (не менее 0)")
-    product_type: ProdType | None = Field(default=None, description="Категория продукта")
+    title: Optional[str] = Field(default=None, min_length=1, max_length=100, description="Название (до 100 символов)")
+    description: Optional[str] = Field(default=None, max_length=200, description="Описание (до 200 символов)")
+    quantity_grams: Optional[Decimal] = Field(default=None, gt=0, le=50000, description="Количество продукта, граммы (строго больше 0, до 50000)")
+    calories: Optional[Decimal] = Field(default=None, ge=0, le=100000, description="Калории (не менее 0)")
+    proteins: Optional[Decimal] = Field(default=None, ge=0, le=10000, description="Белки, г (не менее 0)")
+    fats: Optional[Decimal] = Field(default=None, ge=0, le=10000, description="Жиры, г (не менее 0)")
+    carbs: Optional[Decimal] = Field(default=None, ge=0, le=10000, description="Углеводы, г (не менее 0)")
+    water: Optional[Decimal] = Field(default=None, ge=0, le=100, description="Вода, л (не менее 0)")
+    product_type: Optional[ProdType] = Field(default=None, description="Категория продукта")
     model_config = ConfigDict(use_enum_values=True)
 
 class entryresp(BaseModel):
     id: int
     sheet_id: int
-    base_product_id: int | None
-    user_product_id: int | None
+    base_product_id: Optional[int]
+    user_product_id: Optional[int]
     title: str
-    description: str | None = None
-    product_type: ProdType | None = None
-    quantity_grams: Decimal | None
-    calories: Decimal | None
-    fats: Decimal | None
-    proteins: Decimal | None
-    carbs: Decimal | None
-    water: Decimal | None = Decimal("0")
+    description: Optional[str] = None
+    product_type: Optional[ProdType] = None
+    quantity_grams: Optional[Decimal]
+    calories: Optional[Decimal]
+    fats: Optional[Decimal]
+    proteins: Optional[Decimal]
+    carbs: Optional[Decimal]
+    water: Optional[Decimal] = Decimal("0")
     created_at: datetime
     model_config = ConfigDict(from_attributes=True, json_encoders={Decimal: float})
 
 class sheetcreate(BaseModel):
     sheet_date: date = Field(description="Дата: YYYY-MM-DD или DD.MM.YY")
-    weight: Decimal | None = Field(default=None, gt=0, le=500, description="Вес в этот день, кг (строго больше 0, до 500.0)")
-    steps: int | None = Field(default=None, ge=0, le=500000, description="Количество шагов за день")
+    weight: Optional[Decimal] = Field(default=None, gt=0, le=500, description="Вес в этот день, кг (строго больше 0, до 500.0)")
+    steps: Optional[int] = Field(default=None, ge=0, le=500000, description="Количество шагов за день")
     @field_validator("sheet_date", mode="before")
     @classmethod
-    def validate_sheet_date(cls, value: date | str) -> date:
+    def validate_sheet_date(cls, value: Union[date, str]) -> date:
         return parsedate(value, allow_future=False)
     model_config = ConfigDict(json_schema_extra={"example": {"sheet_date": "2026-10-02", "weight": 80.5, "steps": 8500}})
 
 class sheetupd(BaseModel):
-    weight: Decimal | None = Field(default=None, gt=0, le=500, description="Вес в этот день, кг (строго больше 0, до 500.0)")
-    steps: int | None = Field(default=None, ge=0, le=500000, description="Количество шагов за день")
+    weight: Optional[Decimal] = Field(default=None, gt=0, le=500, description="Вес в этот день, кг (строго больше 0, до 500.0)")
+    steps: Optional[int] = Field(default=None, ge=0, le=500000, description="Количество шагов за день")
 
 class sheetresp(BaseModel):
     id: int
     user_id: int
     sheet_date: date
-    weight: Decimal | None
+    weight: Optional[Decimal]
     steps: int = 0
     total_calories: Decimal
     total_fats: Decimal
@@ -242,7 +243,7 @@ class sheetresp(BaseModel):
 
 class prodcreate(BaseModel):
     name: str = Field(min_length=1, max_length=100, description="Название продукта (от 1 до 100 символов)")
-    description: str | None = Field(default=None, max_length=200, description="Описание продукта (до 200 символов)")
+    description: Optional[str] = Field(default=None, max_length=200, description="Описание продукта (до 200 символов)")
     product_type: ProdType = Field(description="Категории: meatfish (мясо/рыба), garnish (гарниры), vegetables (овощи), fruits (фрукты/ягоды), nuts (орехи), sweets&candies (сладости/конфеты), baking (выпечка), sauces&spices (соусы/специи), beverages (напитки), dairy (молочные продукты), grains (крупы/каши), oils (масла/жиры), soups (супы), fastfood (фастфуд), supplements (добавки/спортпит), other (прочее)")
     calories: Decimal = Field(ge=0, description="Ккал на 100 г (не менее 0)")
     fats: Decimal = Field(ge=0, description="Жиры на 100 г (не менее 0)")
@@ -264,21 +265,21 @@ class prodcreate(BaseModel):
     )
 
 class produpd(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=100, description="Название продукта (от 1 до 100 символов)")
-    description: str | None = Field(default=None, max_length=200, description="Описание продукта (до 200 символов)")
-    product_type: ProdType | None = None
-    calories: Decimal | None = Field(default=None, ge=0, description="Ккал на 100 г (не менее 0)")
-    fats: Decimal | None = Field(default=None, ge=0, description="Жиры на 100 г (не менее 0)")
-    proteins: Decimal | None = Field(default=None, ge=0, description="Белки на 100 г (не менее 0)")
-    carbs: Decimal | None = Field(default=None, ge=0, description="Углеводы на 100 г (не менее 0)")
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100, description="Название продукта (от 1 до 100 символов)")
+    description: Optional[str] = Field(default=None, max_length=200, description="Описание продукта (до 200 символов)")
+    product_type: Optional[ProdType] = None
+    calories: Optional[Decimal] = Field(default=None, ge=0, description="Ккал на 100 г (не менее 0)")
+    fats: Optional[Decimal] = Field(default=None, ge=0, description="Жиры на 100 г (не менее 0)")
+    proteins: Optional[Decimal] = Field(default=None, ge=0, description="Белки на 100 г (не менее 0)")
+    carbs: Optional[Decimal] = Field(default=None, ge=0, description="Углеводы на 100 г (не менее 0)")
 
 class prodresp(prodcreate):
     id: int
     model_config = ConfigDict(from_attributes=True, json_encoders={Decimal: float})
 
 class favcreate(BaseModel):
-    base_product_id: int | None = Field(default=None, description="ID базового продукта из каталога", gt=0)
-    user_product_id: int | None = Field(default=None, description="ID своего (пользовательского) продукта", gt=0)
+    base_product_id: Optional[int] = Field(default=None, description="ID базового продукта из каталога", gt=0)
+    user_product_id: Optional[int] = Field(default=None, description="ID своего (пользовательского) продукта", gt=0)
 
     @model_validator(mode="after")
     def validate_fav(self):
@@ -290,26 +291,26 @@ class favcreate(BaseModel):
 
 class favresp(BaseModel):
     id: int
-    base_product_id: int | None = None
-    user_product_id: int | None = None
+    base_product_id: Optional[int] = None
+    user_product_id: Optional[int] = None
     model_config = ConfigDict(from_attributes=True)
 
 class syncdata(BaseModel):
-    health: healupd | None = None
-    products: list[prodcreate] | None = Field(default=None, max_length=200)
-    favorites: list[favcreate] | None = Field(default=None, max_length=500)
-    sheets: list[sheetcreate] | None = Field(default=None, max_length=366)
-    entries: list[entrycreate] | None = Field(default=None, max_length=500)
+    health: Optional[healupd] = None
+    products: Optional[list[prodcreate]] = Field(default=None, max_length=200)
+    favorites: Optional[list[favcreate]] = Field(default=None, max_length=500)
+    sheets: Optional[list[sheetcreate]] = Field(default=None, max_length=366)
+    entries: Optional[list[entrycreate]] = Field(default=None, max_length=500)
 
 class syncresp(BaseModel):
-    health: healresp | None = None
+    health: Optional[healresp] = None
     products: list[prodresp] = []
     favorites: list[favresp] = []
     sheets: list[sheetresp] = []
 
 class daydyn(BaseModel):
     sheet_date: date
-    weight: Decimal | None = None
+    weight: Optional[Decimal] = None
     steps: int = 0
     total_calories: Decimal
     total_proteins: Decimal
@@ -328,8 +329,8 @@ class dynresp(BaseModel):
     average_fats: Decimal
     average_carbs: Decimal
     average_water: Decimal
-    average_weight: Decimal | None = None
-    target_calories: Decimal | None = None
+    average_weight: Optional[Decimal] = None
+    target_calories: Optional[Decimal] = None
     days: list[daydyn] = []
     model_config = ConfigDict(json_encoders={Decimal: float})
 
@@ -341,7 +342,7 @@ class WeeklyDayStat(BaseModel):
     fats: Decimal = Decimal("0")
     carbs: Decimal = Decimal("0")
     water: Decimal = Decimal("0")
-    weight: Decimal | None = None
+    weight: Optional[Decimal] = None
     steps: int = 0
     entries_count: int = 0
     water_goal_met: bool = False
@@ -357,12 +358,12 @@ class WeeklyStatsResponse(BaseModel):
     average_fats: Decimal
     average_carbs: Decimal
     average_water: Decimal
-    target_calories: Decimal | None = None
-    target_proteins: Decimal | None = None
-    target_fats: Decimal | None = None
-    target_carbs: Decimal | None = None
-    target_water: Decimal | None = None
-    target_steps: int | None = None
+    target_calories: Optional[Decimal] = None
+    target_proteins: Optional[Decimal] = None
+    target_fats: Optional[Decimal] = None
+    target_carbs: Optional[Decimal] = None
+    target_water: Optional[Decimal] = None
+    target_steps: Optional[int] = None
     water_goal_days_completed: int
     water_completion_rate: float
     calorie_adherence_rate: float
@@ -380,15 +381,15 @@ class SummaryStatsResponse(BaseModel):
     average_fats: Decimal
     average_carbs: Decimal
     average_water: Decimal
-    current_weight: Decimal | None = None
-    start_weight: Decimal | None = None
-    weight_diff: Decimal | None = None
-    target_calories: Decimal | None = None
-    target_proteins: Decimal | None = None
-    target_fats: Decimal | None = None
-    target_carbs: Decimal | None = None
-    target_water: Decimal | None = None
-    target_steps: int | None = None
+    current_weight: Optional[Decimal] = None
+    start_weight: Optional[Decimal] = None
+    weight_diff: Optional[Decimal] = None
+    target_calories: Optional[Decimal] = None
+    target_proteins: Optional[Decimal] = None
+    target_fats: Optional[Decimal] = None
+    target_carbs: Optional[Decimal] = None
+    target_water: Optional[Decimal] = None
+    target_steps: Optional[int] = None
     water_completion_rate: float
     calorie_adherence_rate: float
     days: list[WeeklyDayStat] = []
@@ -406,7 +407,7 @@ class RecommendationsResponse(BaseModel):
     date: date
     recommendations: list[RecommendationItem] = []
     calories_consumed: Decimal = Decimal("0")
-    calories_target: Decimal | None = None
+    calories_target: Optional[Decimal] = None
     water_consumed: Decimal = Decimal("0")
-    water_target: Decimal | None = None
+    water_target: Optional[Decimal] = None
     model_config = ConfigDict(json_encoders={Decimal: float})

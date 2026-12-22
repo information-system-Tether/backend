@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional, Union
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,7 +14,7 @@ from diary.schemas import prodcreate
 DEFAULT_BASE_PRODUCTS_PATH = Path(__file__).resolve().parent / "data" / "base_products.json"
 
 
-def load_base_products(path: str | Path | None = None) -> tuple[dict[str, Any], ...]:
+def load_base_products(path: Optional[Union[str, Path]] = None) -> tuple[dict[str, Any], ...]:
     """Load and validate default catalog products from a UTF-8 JSON array."""
     env_path = os.environ.get("DIARY_BASE_PRODUCTS_PATH")
     target = Path(path or env_path or DEFAULT_BASE_PRODUCTS_PATH)
@@ -27,7 +27,7 @@ def load_base_products(path: str | Path | None = None) -> tuple[dict[str, Any], 
 baseprods: tuple[dict[str, Any], ...] = load_base_products()
 
 
-def seedbase(db: Session, seed_path: str | Path | None = None) -> None:
+def seedbase(db: Session, seed_path: Optional[Union[str, Path]] = None) -> None:
     """Seed or update base catalog products in the database from JSON."""
     products = (
         load_base_products(seed_path)

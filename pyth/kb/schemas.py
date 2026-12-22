@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -6,8 +7,8 @@ class kbcreate(BaseModel):
     question: str = Field(min_length=3, max_length=1000, description="Вопрос")
     answer: str = Field(min_length=1, max_length=5000, description="Ответ")
     category: str = Field(default="general", max_length=64, description="Категория (general, calories, nutrients, methods, standards, hydration)")
-    block: str | None = Field(default=None, max_length=128, description="Тематический блок (например, 'Калории, энергетический баланс и метаболизм')")
-    tags: str | None = Field(default=None, max_length=512, description="Ключевые слова через запятую")
+    block: Optional[str] = Field(default=None, max_length=128, description="Тематический блок (например, 'Калории, энергетический баланс и метаболизм')")
+    tags: Optional[str] = Field(default=None, max_length=512, description="Ключевые слова через запятую")
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -21,19 +22,19 @@ class kbcreate(BaseModel):
     )
 
 class kbupd(BaseModel):
-    question: str | None = Field(default=None, min_length=3, max_length=1000, description="Вопрос")
-    answer: str | None = Field(default=None, min_length=1, max_length=5000, description="Ответ")
-    category: str | None = Field(default=None, max_length=64, description="Категория")
-    block: str | None = Field(default=None, max_length=128, description="Тематический блок")
-    tags: str | None = Field(default=None, max_length=512, description="Ключевые слова через запятую")
+    question: Optional[str] = Field(default=None, min_length=3, max_length=1000, description="Вопрос")
+    answer: Optional[str] = Field(default=None, min_length=1, max_length=5000, description="Ответ")
+    category: Optional[str] = Field(default=None, max_length=64, description="Категория")
+    block: Optional[str] = Field(default=None, max_length=128, description="Тематический блок")
+    tags: Optional[str] = Field(default=None, max_length=512, description="Ключевые слова через запятую")
 
 class kbresp(BaseModel):
     id: int
     question: str
     answer: str
     category: str
-    block: str | None = None
-    tags: str | None = None
+    block: Optional[str] = None
+    tags: Optional[str] = None
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 

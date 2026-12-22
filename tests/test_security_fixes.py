@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 db_path = os.path.join(backend_dir, "tether.db").replace("\\", "/")
-os.environ["DATABASE_URL"] = f"sqlite:///{db_path}"
+os.environ.setdefault("DATABASE_URL", f"sqlite:///{db_path}")
 
 pyth_dir = os.path.join(backend_dir, "pyth")
 if pyth_dir not in sys.path:

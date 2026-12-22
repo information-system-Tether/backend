@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional, Union
 
 from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
@@ -14,7 +14,7 @@ from kb.schemas import kbcreate
 DEFAULT_KB_SEED_PATH = Path(__file__).resolve().parent / "data" / "seed_kb.json"
 
 
-def load_seed_articles(path: str | Path | None = None) -> tuple[dict[str, Any], ...]:
+def load_seed_articles(path: Optional[Union[str, Path]] = None) -> tuple[dict[str, Any], ...]:
     """Load and validate knowledge base seed articles from a UTF-8 JSON array."""
     env_path = os.environ.get("KB_SEED_PATH")
     target = Path(path or env_path or DEFAULT_KB_SEED_PATH)
@@ -27,7 +27,7 @@ def load_seed_articles(path: str | Path | None = None) -> tuple[dict[str, Any], 
 seed_articles: tuple[dict[str, Any], ...] = load_seed_articles()
 
 
-def seedkb(db: Session, seed_path: str | Path | None = None) -> None:
+def seedkb(db: Session, seed_path: Optional[Union[str, Path]] = None) -> None:
     """Seed or update knowledge base articles in the database from JSON."""
     bind = db.get_bind()
     insp = inspect(bind)

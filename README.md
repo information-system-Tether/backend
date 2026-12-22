@@ -35,7 +35,7 @@
 
 ## Стек технологий
 
-- **Язык программирования:** Python 3.12
+- **Язык программирования:** Python 3.9–3.12 (в Docker используется 3.12)
 - **Веб-фреймворк:** FastAPI (ASGI-сервер Uvicorn)
 - **СУБД:** PostgreSQL 18 (в Docker-окружении) / SQLite (для автономного локального запуска)
 - **ORM и доступ к данным:** SQLAlchemy 2.0, psycopg 3
@@ -97,13 +97,13 @@ python run_backend.py
 
 ## Порты сервисов и интерактивная документация
 
-| Сервис | Порт | Базовый URL | Swagger UI (Интерактивная документация) | Документация сервиса |
-| :--- | :---: | :--- | :--- | :--- |
-| **Auth Service** | `8001` | `http://localhost:8001` | [http://localhost:8001/docs](http://localhost:8001/docs) | [docs/service/auth.md](docs/service/auth.md) |
-| **Diary Service** | `8002` | `http://localhost:8002` | [http://localhost:8002/docs](http://localhost:8002/docs) | [docs/service/diary.md](docs/service/diary.md) |
-| **KB Service** | `8003` | `http://localhost:8003` | [http://localhost:8003/docs](http://localhost:8003/docs) | [docs/service/kb.md](docs/service/kb.md) |
-| **PostgreSQL** | `5432` | `localhost:5432` | — *(сервер базы данных)* | [docs/service/db.md](docs/service/db.md) |
-| **pgAdmin 4** | `8080` | `http://localhost:8080` | [http://localhost:8080](http://localhost:8080) (логин: `adm@mail.ru`, пароль: `P@ssw0rd`) | [docs/service/pg.md](docs/service/pg.md) |
+| Сервис | Порт | Базовый URL | Health | Swagger UI | Документация |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **Auth Service** | `8001` | `http://localhost:8001` | `/health` | [http://localhost:8001/docs](http://localhost:8001/docs) | [docs/service/auth.md](docs/service/auth.md) |
+| **Diary Service** | `8002` | `http://localhost:8002` | `/health`, `/health/status` | [http://localhost:8002/docs](http://localhost:8002/docs) | [docs/service/diary.md](docs/service/diary.md) |
+| **KB Service** | `8003` | `http://localhost:8003` | `/health`, `/health/status` | [http://localhost:8003/docs](http://localhost:8003/docs) | [docs/service/kb.md](docs/service/kb.md) |
+| **PostgreSQL** | `5432` | `localhost:5432` | — | — | [docs/service/db.md](docs/service/db.md) |
+| **pgAdmin 4** | `8080` | `http://localhost:8080` | — | [http://localhost:8080](http://localhost:8080) (`adm@mail.ru` / `P@ssw0rd`) | [docs/service/pg.md](docs/service/pg.md) |
 
 ---
 
@@ -112,8 +112,9 @@ python run_backend.py
 - **Межсервисная авторизация и отзыв токенов:** Diary Service проверяет не только подпись/срок жизни JWT, но и наличие `jti` токена в таблице `revoked_tokens`.
 - **CORS:** Вместо wildcard-разрешений используется явный список `CORS_ORIGINS` (локальные порты Vite `5173`/`4173`, `localhost`, `10.0.2.2`).
 - **Защита от злоупотреблений:** Ограничение частоты запросов (Rate Limiter) действует на `/auth/register`, `/auth/login`, `/auth/logout`, `/sync/me` и административных операциях с `X-Admin-Key`; проверка ключа администратора выполняется через `hmac.compare_digest`.
-- **Автотесты (`tests/`):** Для запуска `pytest`:
+- **Автотесты (`tests/`):** используют изолированную временную SQLite БД (не затрагивают `tether.db`):
   ```bash
   pip install -r requirements-dev.txt
   python -m pytest tests/ -v
+  python run_backend.py --check
   ```

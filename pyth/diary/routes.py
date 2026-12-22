@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Optional
 from fastapi import APIRouter, Body, Depends, Header, Path, Query, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -18,6 +18,7 @@ router = APIRouter()
 def to_docs() -> RedirectResponse:
     return RedirectResponse(url="/docs")
 
+@router.get("/health", tags=["Система"], summary="Статус сервиса")
 @router.get("/health/status", tags=["Система"], summary="Статус сервиса")
 def stat() -> dict[str, str]:
     return {"status": "ok", "service": "diary"}
@@ -213,7 +214,7 @@ def listpr(idu: int = Depends(getactualuid), db: Session = Depends(getdb)) -> li
 
 @router.patch("/products/me/{idp}", response_model=prodresp, tags=["Пользовательские продукты"], summary="Обновить свой продукт")
 def updatepr(
-    idp: Annotated[int, Path(description="ID пользовательского продукта", example=1)],
+    idp: Annotated[int, Path(description="ID пользовательского продукта", examples=[1])],
     data: Annotated[
         produpd,
         Body(
@@ -238,7 +239,7 @@ def updatepr(
 
 @router.delete("/products/me/{idp}", status_code=status.HTTP_204_NO_CONTENT, tags=["Пользовательские продукты"], summary="Удалить свой продукт")
 def delpr(
-    idp: Annotated[int, Path(description="ID пользовательского продукта", example=1)],
+    idp: Annotated[int, Path(description="ID пользовательского продукта", examples=[1])],
     idu: int = Depends(getactualuid),
     db: Session = Depends(getdb),
 ) -> None:
@@ -292,7 +293,7 @@ def addfav(
 
 @router.delete("/favorites/me/{idf}", status_code=status.HTTP_204_NO_CONTENT, tags=["Избранное"], summary="Удалить из избранного")
 def delfav(
-    idf: Annotated[int, Path(description="ID записи в избранном", example=1)],
+    idf: Annotated[int, Path(description="ID записи в избранном", examples=[1])],
     idu: int = Depends(getactualuid),
     db: Session = Depends(getdb),
 ) -> None:
@@ -323,8 +324,8 @@ def listsheets(idu: int = Depends(getactualuid), db: Session = Depends(getdb)) -
     ),
 )
 def dynamics(
-    d1: Annotated[str | None, Query(alias="start_date")] = None,
-    d2: Annotated[str | None, Query(alias="end_date")] = None,
+    d1: Annotated[Optional[str], Query(alias="start_date")] = None,
+    d2: Annotated[Optional[str], Query(alias="end_date")] = None,
     idu: int = Depends(getactualuid),
     db: Session = Depends(getdb),
 ) -> dynresp:
@@ -332,7 +333,7 @@ def dynamics(
 
 @router.get("/sheets/me/{dt}", tags=["Листы дневника"], response_model=sheetresp, response_model_exclude_none=True, summary="Получить лист дневника за дату")
 def getsheet(
-    dt: Annotated[str, Path(description="Дата листа дневника (YYYY-MM-DD, например 2026-10-07, или 'today')", example="today")],
+    dt: Annotated[str, Path(description="Дата листа дневника (YYYY-MM-DD, например 2026-10-07, или 'today')", examples=["today"])],
     idu: int = Depends(getactualuid),
     db: Session = Depends(getdb),
 ) -> sheetresp:
@@ -376,7 +377,7 @@ def createsheet(
 
 @router.patch("/sheets/me/{dt}", tags=["Листы дневника"], response_model=sheetresp, response_model_exclude_none=True, summary="Обновить лист дневника (записать вес)")
 def updatesheet(
-    dt: Annotated[str, Path(description="Дата листа дневника (YYYY-MM-DD, например 2026-10-07, или 'today')", example="today")],
+    dt: Annotated[str, Path(description="Дата листа дневника (YYYY-MM-DD, например 2026-10-07, или 'today')", examples=["today"])],
     data: Annotated[
         sheetupd,
         Body(
@@ -403,7 +404,7 @@ def updatesheet(
     description="Удаление дневникового листа за указанную дату. При удалении листа автоматически удаляются все связанные с ним записи приёмов пищи.",
 )
 def delsheet(
-    dt: Annotated[str, Path(description="Дата листа дневника (YYYY-MM-DD или 'today')", example="today")],
+    dt: Annotated[str, Path(description="Дата листа дневника (YYYY-MM-DD или 'today')", examples=["today"])],
     idu: int = Depends(getactualuid),
     db: Session = Depends(getdb),
 ) -> None:
@@ -424,7 +425,7 @@ def delsheet(
     ),
 )
 def createentry(
-    dt: Annotated[str, Path(description="Дата листа дневника (YYYY-MM-DD, например 2026-10-07, или 'today')", example="today")],
+    dt: Annotated[str, Path(description="Дата листа дневника (YYYY-MM-DD, например 2026-10-07, или 'today')", examples=["today"])],
     data: Annotated[
         entrycreate,
         Body(
@@ -480,7 +481,7 @@ def createentry(
     ),
 )
 def updateentry(
-    ide: Annotated[int, Path(description="ID записи дневника", example=1)],
+    ide: Annotated[int, Path(description="ID записи дневника", examples=[1])],
     data: Annotated[
         entryupd,
         Body(
@@ -514,7 +515,7 @@ def updateentry(
 
 @router.delete("/entries/me/{ide}", tags=["Записи дневника"], status_code=status.HTTP_204_NO_CONTENT, summary="Удалить запись из дневника")
 def delentry(
-    ide: Annotated[int, Path(description="ID записи дневника", example=1)],
+    ide: Annotated[int, Path(description="ID записи дневника", examples=[1])],
     idu: int = Depends(getactualuid),
     db: Session = Depends(getdb),
 ) -> None:
@@ -598,7 +599,7 @@ def get_summary_stats(
 @router.get("/recommendations", tags=["Рекомендации"], response_model=RecommendationsResponse, include_in_schema=False)
 @router.get("/diary/recommendations", tags=["Рекомендации"], response_model=RecommendationsResponse, include_in_schema=False)
 def get_advice(
-    target_date: Annotated[str | None, Query(description="Дата для анализа (YYYY-MM-DD или 'today')")] = None,
+    target_date: Annotated[Optional[str], Query(description="Дата для анализа (YYYY-MM-DD или 'today')")] = None,
     idu: int = Depends(getactualuid),
     db: Session = Depends(getdb)
 ) -> RecommendationsResponse:

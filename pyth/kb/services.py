@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -8,9 +9,9 @@ from kb.schemas import kbcreate, kbresp, kbupd
 class kbserv:
     @staticmethod
     def _build_query(
-        category: str | None = None,
-        block: str | None = None,
-        q: str | None = None,
+        category: Optional[str] = None,
+        block: Optional[str] = None,
+        q: Optional[str] = None,
     ):
         stmt = select(kbarticle)
         if q and q.strip():
@@ -35,11 +36,11 @@ class kbserv:
     @staticmethod
     def listarticles(
         db: Session,
-        category: str | None = None,
-        block: str | None = None,
-        q: str | None = None,
+        category: Optional[str] = None,
+        block: Optional[str] = None,
+        q: Optional[str] = None,
         offset: int = 0,
-        limit: int | None = None,
+        limit: Optional[int] = None,
     ) -> tuple[list[kbarticle], int]:
         base_stmt = kbserv._build_query(category=category, block=block, q=q)
         count_stmt = select(func.count()).select_from(base_stmt.subquery())
@@ -69,11 +70,13 @@ class kbserv:
     def search(
         db: Session,
         q: str,
-        category: str | None = None,
-        block: str | None = None,
+        category: Optional[str] = None,
+        block: Optional[str] = None,
         offset: int = 0,
-        limit: int | None = None,
+        limit: Optional[int] = None,
     ) -> tuple[list[kbarticle], int]:
+        if not q or not q.strip():
+            return [], 0
         return kbserv.listarticles(
             db=db,
             category=category,
