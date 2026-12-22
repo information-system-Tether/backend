@@ -2,7 +2,7 @@
 
 В этом документе представлена структура репозитория Tether, дерево файлов документации, назначение каждой директории и ознакомительное описание файлов исходного кода.
 
-Подробная информация по архитектуре, классам, функциям и эндпоинтам каждого микросервиса вынесена в отдельные документы в папке [**docs/service/**](file:///D:/Tether/docs/service).
+Подробная информация по архитектуре, классам, функциям и эндпоинтам каждого микросервиса вынесена в отдельные документы в папке [**docs/service/**](service).
 
 ---
 
@@ -40,12 +40,12 @@ Tether/
 ```
 
 ### Ссылки на документацию сервисов:
-- [Микросервис Auth (docs/service/auth.md)](file:///D:/Tether/docs/service/auth.md)
-- [Микросервис Diary (docs/service/diary.md)](file:///D:/Tether/docs/service/diary.md)
-- [Микросервис KB (docs/service/kb.md)](file:///D:/Tether/docs/service/kb.md)
-- [Сервис базы данных DB (docs/service/db.md)](file:///D:/Tether/docs/service/db.md)
-- [Сервис веб-интерфейса PG (docs/service/pg.md)](file:///D:/Tether/docs/service/pg.md)
-- [Реестр вопросов базы знаний (docs/rosterofquestions.md)](file:///D:/Tether/docs/rosterofquestions.md)
+- [Микросервис Auth (docs/service/auth.md)](service/auth.md)
+- [Микросервис Diary (docs/service/diary.md)](service/diary.md)
+- [Микросервис KB (docs/service/kb.md)](service/kb.md)
+- [Сервис базы данных DB (docs/service/db.md)](service/db.md)
+- [Сервис веб-интерфейса PG (docs/service/pg.md)](service/pg.md)
+- [Реестр вопросов базы знаний (docs/rosterofquestions.md)](rosterofquestions.md)
 
 ---
 
@@ -96,7 +96,9 @@ Tether/
 │   ├── diary/                        # Микросервис дневника питания (порт 8002)
 │   │   ├── Dockerfile                # Сборка контейнера diary
 │   │   ├── docker-compose.yml        # Параметры запуска контейнера diary
-│   │   ├── baseproducts.py           # Начальный каталог базовых продуктов с КБЖУ
+│   │   ├── data/
+│   │   │   └── base_products.json    # Справочник базовых продуктов (510 позиций с КБЖУ в JSON)
+│   │   ├── baseproducts.py           # Загрузчик и сидер каталога продуктов из JSON
 │   │   ├── calculation.py            # Расчет базового метаболизма BMR, расхода калорий и норм
 │   │   ├── config.py                 # Настройки сервиса дневника
 │   │   ├── database.py               # Подключение к базе данных и добавление колонок
@@ -112,6 +114,8 @@ Tether/
 │       ├── __init__.py               # Инициализатор пакета Python
 │       ├── Dockerfile                # Сборка контейнера kb
 │       ├── docker-compose.yml        # Параметры запуска контейнера kb
+│       ├── data/
+│       │   └── seed_kb.json          # Начальный пул статей базы знаний (113 статей в JSON)
 │       ├── config.py                 # Настройки сервиса базы знаний
 │       ├── database.py               # Подключение к базе данных
 │       ├── init_db.py                # Создание таблиц базы знаний и загрузка статей
@@ -120,8 +124,14 @@ Tether/
 │       ├── routes.py                 # Маршруты API (поиск, фильтры по темам, CRUD статей)
 │       ├── schemas.py                # Схемы статей, фильтрации и пагинации
 │       ├── security.py               # Проверка ключа администратора для редактирования статей
-│       ├── seed_kb.py                # Начальный набор статей по питанию и диетам
+│       ├── seed_kb.py                # Загрузчик и сидер статей базы знаний из JSON
 │       └── services.py               # Поиск по статьям и управление записями
+│
+├── tests/                            # Набор автоматических тестов (pytest)
+│   ├── test_diary_api.py             # Тесты микросервиса дневника питания и аналитики
+│   ├── test_kb_api.py                # Тесты микросервиса базы знаний и поиска
+│   ├── test_security_fixes.py        # Тесты безопасности (отзыв JWT, CORS, валидация границ)
+│   └── test_seed_loaders.py          # Тесты валидации и загрузки JSON-справочников KB и Diary
 │
 ├── docker-compose.yml                # Главный файл запуска всех сервисов через Docker
 ├── requirements-dev.txt              # Дополнительные библиотеки для тестов (pytest, httpx)
@@ -141,6 +151,7 @@ Tether/
 | `/pg` | Конфигурация контейнера веб-панели pgAdmin 4 для работы с базой данных PostgreSQL через браузер на порту 8080. |
 | `/docs` | Папка документации: руководства по запуску, дерево структуры, реестр вопросов и документация сервисов в папке `service/`. |
 | `/pyth` | Каталог с исходным кодом микросервисов: `auth`, `diary`, `kb`, общим списком библиотек `requirements.txt` и файлом сборки `docker-compose.yml`. |
+| `/tests` | Набор интеграционных тестов `pytest` для сервисов `auth`, `diary` и `kb`. |
 
 ---
 
@@ -159,43 +170,43 @@ Tether/
 > Подробное техническое описание каждого файла `.py`, классов, функций, параметров и эндпоинтов представлено в соответствующих документах в папке `docs/service/`.
 
 ### 1. Сервис Auth (`pyth/auth`)
-*Подробный документ:* [**docs/service/auth.md**](file:///D:/Tether/docs/service/auth.md)
-- `main.py` — запуск FastAPI, CORS, обработка ошибок валидации.
+*Подробный документ:* [**docs/service/auth.md**](service/auth.md)
+- `main.py` — запуск FastAPI, CORS (явный `cors_origins`), обработка ошибок валидации.
 - `models.py` — таблицы `auth` (пользователи) и `revoked_tokens` (отозванные токены).
-- `routes.py` — эндпоинты `/auth/register`, `/auth/login`, `/auth/me`, `/auth/logout`, `/health`.
+- `routes.py` — эндпоинты `/auth/register`, `/auth/login`, `/auth/me`, `/auth/logout` (с Rate Limiter), `/health`.
 - `schemas.py` — Pydantic-схемы валидации регистрации, входа и профиля.
 - `service.py` — бизнес-логика учетных записей и отзыва токенов.
 - `security.py` — хеширование bcrypt, выпуск и проверка токенов JWT.
-- `lim.py` — Rate Limiter (ограничение частоты запросов для защиты от брутфорса).
-- `config.py` — чтение параметров окружения (JWT_SECRET_KEY, DATABASE_URL).
+- `lim.py` — Rate Limiter с ограничением частоты запросов и очисткой устаревших IP-бакетов.
+- `config.py` — чтение параметров окружения (`JWT_SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`).
 - `database.py` — подключение к БД и сессии SQLAlchemy.
 - `testuser.py` — скрипт создания тестового пользователя `tester`.
 
 ### 2. Сервис Diary (`pyth/diary`)
-*Подробный документ:* [**docs/service/diary.md**](file:///D:/Tether/docs/service/diary.md)
-- `main.py` — запуск FastAPI, вызов миграций и сидирования продуктов.
+*Подробный документ:* [**docs/service/diary.md**](service/diary.md)
+- `main.py` — запуск FastAPI, CORS (`cors_origins`), вызов миграций и сидирования продуктов.
 - `calculation.py` — расчет BMR, TDEE, коридора калорий, макронутриентов, нормы воды и шагов.
-- `models.py` — таблицы листов (`diary_sheets`), записей (`entries`), профиля (`bio`), продуктов (`base_products`, `user_products`) и избранного (`favorites`).
-- `routes.py` — эндпоинты листов по датам, записей приемов пищи, профиля здоровья, каталогов продуктов и аналитики.
-- `services.py` — бизнес-логика пересчета граммовок, суммирования за день и расчета статистики за неделю.
-- `schemas.py` — Pydantic-схемы антропометрии, порций и отчетов.
-- `security.py` — проверка входящего токена JWT и извлечение `user_id`.
-- `baseproducts.py` — начальный справочник продуктов с проверенным КБЖУ.
-- `database.py` — сессии БД и функция `addcols()` для автоматического добавления колонок.
-- `config.py` — конфигурация сервиса дневника.
+- `models.py` — таблицы листов (`diary_sheets`, включая `weight` и `steps`), записей (`entries`), профиля (`bio`), продуктов (`base_products`, `user_products`) и избранного (`favorites`).
+- `routes.py` — эндпоинты листов по датам, записей приемов пищи, профиля здоровья, каталогов продуктов, синхронизации и аналитики.
+- `services.py` — бизнес-логика пересчета граммовок, суммирования за день, синхронизации шагов/данных и расчета статистики за неделю.
+- `schemas.py` — Pydantic-схемы антропометрии, порций (с верхними лимитами массы и батчей) и отчетов.
+- `security.py` — проверка входящего токена JWT, сверка по `revoked_tokens`, проверка ключа администратора через `hmac.compare_digest` и rate limiting.
+- `baseproducts.py` + `data/base_products.json` — загрузчик и JSON-справочник базовых продуктов с КБЖУ (510 позиций).
+- `database.py` — сессии БД и функция `addcols()` для автоматического добавления колонок (`steps` и др.).
+- `config.py` — конфигурация сервиса дневника (`CORS_ORIGINS`, `ADMIN_API_KEY`, `ENVIRONMENT`).
 - `init_db.py` — первичная инициализация таблиц и продуктов.
 
 ### 3. Сервис KB (`pyth/kb`)
-*Подробный документ:* [**docs/service/kb.md**](file:///D:/Tether/docs/service/kb.md)
-*Реестр вопросов базы знаний:* [**docs/rosterofquestions.md**](file:///D:/Tether/docs/rosterofquestions.md)
-- `main.py` — запуск FastAPI, экспорт заголовков пагинации.
+*Подробный документ:* [**docs/service/kb.md**](service/kb.md)
+*Реестр вопросов базы знаний:* [**docs/rosterofquestions.md**](rosterofquestions.md)
+- `main.py` — запуск FastAPI, CORS (`cors_origins`), экспорт заголовков пагинации.
 - `models.py` — таблица статей `kb_articles` (вопрос, ответ, категория, блок, теги).
 - `routes.py` — эндпоинты выдачи статей, пагинации, поиска по словам и CRUD.
-- `services.py` — логика полнотекстового поиска с оператором AND по ключевым словам.
-- `seed_kb.py` — массив из 113 готовых экспертных статей по 6 тематическим блокам.
+- `services.py` — логика полнотекстового поиска с оператором AND по ключевым словам и экранированием wildcard-символов `LIKE`/`ILIKE`.
+- `seed_kb.py` + `data/seed_kb.json` — загрузчик и JSON-пул из 113 готовых экспертных статей по 6 тематическим блокам.
 - `schemas.py` — Pydantic-схемы для статей и метаданных пагинации.
-- `security.py` — проверка ключа `X-Admin-Key` для редактирования базы знаний.
-- `config.py` — настройки сервиса базы знаний.
+- `security.py` — проверка ключа `X-Admin-Key` (`hmac.compare_digest`) с ограничением частоты попыток (`_AdminRateLimiter`).
+- `config.py` — настройки сервиса базы знаний (`CORS_ORIGINS`, `ADMIN_API_KEY`, `ENVIRONMENT`).
 - `database.py` — сессии SQLAlchemy.
 - `init_db.py` — скрипт инициализации таблиц и загрузки статей.
 - `__init__.py` — маркер пакета Python.
@@ -204,8 +215,8 @@ Tether/
 
 ## Инфраструктура базы данных (db и pg)
 
-- [**Сервис базы данных DB (docs/service/db.md)**](file:///D:/Tether/docs/service/db.md): Запуск контейнера PostgreSQL 18 на Alpine Linux с сохранением данных в volume `pgdata`. Порт `5432`.
-- [**Сервис интерфейса PG (docs/service/pg.md)**](file:///D:/Tether/docs/service/pg.md): Запуск веб-панели pgAdmin 4 на порту `8080`.
+- [**Сервис базы данных DB (docs/service/db.md)**](service/db.md): Запуск контейнера PostgreSQL 18 на Alpine Linux с сохранением данных в volume `pgdata`. Порт `5432`.
+- [**Сервис интерфейса PG (docs/service/pg.md)**](service/pg.md): Запуск веб-панели pgAdmin 4 на порту `8080`.
 
 ---
 

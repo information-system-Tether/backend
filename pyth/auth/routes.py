@@ -11,6 +11,7 @@ from auth.service import authserv
 router = APIRouter()
 bearer_scheme = HTTPBearer(scheme_name="JWT Bearer", description="Bearer JWT-токен")
 authlim = limiter(limit=10, window=60)
+logoutlim = limiter(limit=30, window=60)
 
 @router.get("/", include_in_schema=False)
 def to_docs() -> RedirectResponse:
@@ -35,7 +36,7 @@ def login(data: loginreq, db: Session = Depends(getdb)) -> tokenresp:
 def me(u: usr = Depends(getactualuser)) -> usr:
     return u
 
-@router.post("/auth/logout", response_model=msgresp, tags=["Аутентификация"], summary="Выход из системы (отзыв токена)")
+@router.post("/auth/logout", response_model=msgresp, tags=["Аутентификация"], summary="Выход из системы (отзыв токена)", dependencies=[Depends(logoutlim)])
 def logout(cred: HTTPAuthorizationCredentials = Depends(bearer_scheme), db: Session = Depends(getdb)) -> msgresp:
     authserv.logout(db, cred.credentials)
     return msgresp(message="Успешный выход из системы. Токен отозван.")

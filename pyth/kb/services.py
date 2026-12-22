@@ -14,15 +14,16 @@ class kbserv:
     ):
         stmt = select(kbarticle)
         if q and q.strip():
-            words = [w.strip() for w in q.split() if w.strip()]
+            words = [w.strip() for w in q.split() if w.strip()][:20]
             for w in words:
-                pat = f"%{w}%"
+                escaped = w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                pat = f"%{escaped}%"
                 stmt = stmt.where(
                     or_(
-                        kbarticle.question.ilike(pat),
-                        kbarticle.answer.ilike(pat),
-                        kbarticle.tags.ilike(pat),
-                        kbarticle.block.ilike(pat),
+                        kbarticle.question.ilike(pat, escape="\\"),
+                        kbarticle.answer.ilike(pat, escape="\\"),
+                        kbarticle.tags.ilike(pat, escape="\\"),
+                        kbarticle.block.ilike(pat, escape="\\"),
                     )
                 )
         if category:

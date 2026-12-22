@@ -4,14 +4,14 @@
 
 Бэкенд проекта Tether состоит из трех микросервисов: авторизации, дневника питания с расчетом норм КБЖУ и базы знаний.
 
-Вся сопутствующая информация, структура проекта, схемы взаимодействия и детальное описание каждого сервиса и исходного файла находятся в папке [**`/docs`**](file:///D:/Tether/docs) и файле [**`tree.md`**](file:///D:/Tether/docs/tree.md):
-- [Дерево файлов проекта и документации (tree.md)](file:///D:/Tether/docs/tree.md)
-- [Реестр вопросов базы знаний (rosterofquestions.md)](file:///D:/Tether/docs/rosterofquestions.md)
-- [Микросервис Auth (service/auth.md)](file:///D:/Tether/docs/service/auth.md)
-- [Микросервис Diary (service/diary.md)](file:///D:/Tether/docs/service/diary.md)
-- [Микросервис KB (service/kb.md)](file:///D:/Tether/docs/service/kb.md)
-- [Сервис базы данных DB (service/db.md)](file:///D:/Tether/docs/service/db.md)
-- [Сервис интерфейса PG (service/pg.md)](file:///D:/Tether/docs/service/pg.md)
+Вся сопутствующая информация, структура проекта, схемы взаимодействия и детальное описание каждого сервиса и исходного файла находятся в папке [**`docs/`**](.) и файле [**`tree.md`**](tree.md):
+- [Дерево файлов проекта и документации (tree.md)](tree.md)
+- [Реестр вопросов базы знаний (rosterofquestions.md)](rosterofquestions.md)
+- [Микросервис Auth (service/auth.md)](service/auth.md)
+- [Микросервис Diary (service/diary.md)](service/diary.md)
+- [Микросервис KB (service/kb.md)](service/kb.md)
+- [Сервис базы данных DB (service/db.md)](service/db.md)
+- [Сервис интерфейса PG (service/pg.md)](service/pg.md)
 
 ---
 
@@ -52,7 +52,7 @@
    └─ Порт 8080: pgAdmin 4 (веб-интерфейс базы данных)
 ```
 
-Подробное описание архитектуры, каждого файла исходного кода и структуры документации содержится в файле [**tree.md**](file:///D:/Tether/docs/tree.md).
+Подробное описание архитектуры, каждого файла исходного кода и структуры документации содержится в файле [**tree.md**](tree.md).
 
 ---
 
@@ -231,11 +231,11 @@ Knowledge base database initialized.
 
 | Сервис | Порт | Базовый URL | Документация Swagger UI | Документация сервиса |
 | :--- | :---: | :--- | :--- | :--- |
-| **Auth Service** | `8001` | `http://localhost:8001` | [http://localhost:8001/docs](http://localhost:8001/docs) | [service/auth.md](file:///D:/Tether/docs/service/auth.md) |
-| **Diary Service** | `8002` | `http://localhost:8002` | [http://localhost:8002/docs](http://localhost:8002/docs) | [service/diary.md](file:///D:/Tether/docs/service/diary.md) |
-| **Knowledge Base** | `8003` | `http://localhost:8003` | [http://localhost:8003/docs](http://localhost:8003/docs) | [service/kb.md](file:///D:/Tether/docs/service/kb.md) |
-| **PostgreSQL** | `5432` | `localhost:5432` | — *(сервер базы данных)* | [service/db.md](file:///D:/Tether/docs/service/db.md) |
-| **pgAdmin 4** | `8080` | `http://localhost:8080` | — *(панель управления базой)* | [service/pg.md](file:///D:/Tether/docs/service/pg.md) |
+| **Auth Service** | `8001` | `http://localhost:8001` | [http://localhost:8001/docs](http://localhost:8001/docs) | [service/auth.md](service/auth.md) |
+| **Diary Service** | `8002` | `http://localhost:8002` | [http://localhost:8002/docs](http://localhost:8002/docs) | [service/diary.md](service/diary.md) |
+| **Knowledge Base** | `8003` | `http://localhost:8003` | [http://localhost:8003/docs](http://localhost:8003/docs) | [service/kb.md](service/kb.md) |
+| **PostgreSQL** | `5432` | `localhost:5432` | — *(сервер базы данных)* | [service/db.md](service/db.md) |
+| **pgAdmin 4** | `8080` | `http://localhost:8080` | — *(панель управления базой)* | [service/pg.md](service/pg.md) |
 
 Корневой адрес `/` каждого сервиса настроен на автоматическое перенаправление на страницу документации `/docs`.
 
@@ -253,9 +253,24 @@ Knowledge base database initialized.
 | `DATABASE_URL` | `postgresql+psycopg://tether:P%40ssw0rd@db:5432/tether` | Строка подключения к базе данных |
 | `JWT_SECRET_KEY` | `whoarewewhoarewe?moscowpolykek` | Секретный ключ для подписи токенов JWT |
 | `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | Срок действия токена в минутах |
-| `ADMIN_API_KEY` | `tester` | Ключ администратора для управления статьями базы знаний |
+| `ADMIN_API_KEY` | `tester` | Ключ администратора для управления статьями базы знаний и базовыми продуктами |
+| `ENVIRONMENT` | `development` | Окружение запуска (в Diary и KB сервисах) |
+| `CORS_ORIGINS` | `["http://localhost:5173", ...]` | Белый список разрешенных Origin для CORS (`5173`, `4173`, `localhost`, `10.0.2.2`) |
+| `KB_SEED_PATH` | `pyth/kb/data/seed_kb.json` | Путь к JSON-файлу начальных статей базы знаний |
+| `DIARY_BASE_PRODUCTS_PATH` | `pyth/diary/data/base_products.json` | Путь к JSON-файлу базового каталога продуктов |
 | `PGADMIN_DEFAULT_EMAIL` | `adm@mail.ru` | Email для входа в pgAdmin |
 | `PGADMIN_DEFAULT_PASSWORD` | `P@ssw0rd` | Пароль для входа в pgAdmin |
+
+---
+
+## Запуск автотестов
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests/ -v
+```
+
+Набор тестов включает `test_diary_api.py`, `test_kb_api.py`, `test_security_fixes.py` и `test_seed_loaders.py` (проверка отзыва JWT в Diary, CORS, ограничений дат/граммовок/пакетной синхронизации и валидации JSON-справочников).
 
 ---
 

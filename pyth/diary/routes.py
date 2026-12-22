@@ -9,7 +9,7 @@ from diary.schemas import (
     daydyn, dynresp, entrycreate, entryresp, entryupd, favcreate, favresp,
     healcreate, healresp, healupd, prodcreate, prodresp, produpd,
     sheetcreate, sheetresp, sheetupd, syncdata, syncresp)
-from diary.security import getactualuid, veradm
+from diary.security import getactualuid, sync_limiter, veradm
 from diary.services import diaryserv, healserv, prodserv
 
 router = APIRouter()
@@ -178,7 +178,7 @@ def listbase(db: Session = Depends(getdb)) -> list[baseprod]:
     return prodserv.listbase(db)
 
 @router.post("/products/base/sync", status_code=status.HTTP_200_OK, tags=["Базовые продукты"], summary="Синхронизировать базовые продукты", dependencies=[Depends(veradm)])
-def syncbase(prods: list[prodcreate], db: Session = Depends(getdb)) -> dict[str, int]:
+def syncbase(prods: Annotated[list[prodcreate], Body(max_length=1000)], db: Session = Depends(getdb)) -> dict[str, int]:
     return {"synchronized": prodserv.syncbase(db, prods)}
 
 @router.post("/products/me", response_model=prodresp, status_code=status.HTTP_201_CREATED, tags=["Пользовательские продукты"], summary="Добавить свой продукт")
@@ -393,7 +393,7 @@ def updatesheet(
     idu: int = Depends(getactualuid),
     db: Session = Depends(getdb),
 ) -> sheetresp:
-    return diaryserv.updatesheet(db, idu, dt, data.weight)
+    return diaryserv.updatesheet(db, idu, dt, data.weight, data.steps)
 
 @router.delete(
     "/sheets/me/{dt}",
@@ -530,6 +530,7 @@ def getsync(idu: int = Depends(getactualuid), db: Session = Depends(getdb)) -> s
     status_code=status.HTTP_200_OK,
     summary="Синхронизировать данные пользователя",
     description="Синхронизация данных профиля здоровья и пользовательских сущностей.",
+    dependencies=[Depends(sync_limiter)],
 )
 def syncuser(
     data: Annotated[
